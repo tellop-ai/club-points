@@ -1,0 +1,956 @@
+/*
+ * How this app looks.
+ *
+ * The values live next door in `tokens.css` and `fonts.css`, which **Tellop owns and
+ * replaces whole** when the look-and-feel step is approved. Everything here reads them
+ * by name, so a new look is two files changing rather than a search through rules - and
+ * nothing here ever writes a colour, a radius, a shadow or a font family of its own.
+ *
+ * Every name ending in `-foreground` is what is legible *on* the name beside it. Use the
+ * pair; one half of it over some other colour is a pair of colours nobody checked.
+ *
+ * The imports have to be the first statements in the file: CSS puts `@import` before
+ * every rule, and a browser ignores one that comes later. `tokens.css` and `fonts.css`
+ * come first on purpose: they define the names everything below reads.
+ *
+ * ## The component kit reads the same names
+ *
+ * The pieces under `components/` are written in Tailwind's utility names - `bg-primary`,
+ * `text-muted-foreground`, `rounded-lg`. The `@theme` block below is the one place those
+ * names are joined to this app's own: `--color-primary: var(--primary)` and nothing else,
+ * so a piece of the kit is coloured by `tokens.css` exactly like a rule written by hand.
+ * There is no colour, no radius, no shadow and no font family anywhere in this file.
+ *
+ * `kit.css` beside this one is the kit's own sheet, copied in whole from the people who
+ * wrote the pieces - the open/closed states, the fade edges, the shimmer. It travels with
+ * the app so nothing has to be fetched for it, and it names none of this app's colours;
+ * every file it came from is written down in `components/PROVENANCE.json`.
+ *
+ * Two of the thirty-four names are deliberately NOT in that block under their own spelling -
+ * `--shadow` and `--radius` - and the reason is mechanical rather than stylistic. Measured:
+ * adding `--shadow: var(--shadow)` there puts `:root,:host{--shadow:var(--shadow)}` into the
+ * built stylesheet, after `tokens.css`'s real value and therefore winning over it, and a
+ * declaration that refers to itself is one CSS throws away. The shadow would silently stop
+ * existing everywhere. So both are read straight where a rule wants them -
+ * `box-shadow: var(--shadow)`, `border-radius: var(--radius)` - the way `--reading` and
+ * `--font-body` already are.
+ *
+ * That is about the two names themselves, and it is NOT the same as saying the kit's own
+ * `shadow-*` and `rounded-*` classes cannot reach this look. They can, and they do, because
+ * the names in the block are DIFFERENT names: `--shadow-sm` is not `--shadow`, so there is
+ * no self-reference and nothing is thrown away. The four small steps are pointed at this
+ * look's shadow, which is what makes a kit card carry the shadow the look chose without one
+ * line of the piece being edited. Measured in the built stylesheet: `.shadow-md` and every
+ * `shadow-sm` rule come out as `--tw-shadow: var(--shadow)`, where before the same build
+ * gave them a fixed grey of their own. `2xs` and `xs` are pointed the same way although no
+ * piece here uses one yet, so the day one does it inherits the look rather than a stranger's
+ * grey. `shadow-lg`, `shadow-xl` and up are deliberately left as they came:
+ * those are what a dialog or a menu floats on, and how far a thing floats above the page is
+ * about depth rather than about a look's own resting shadow. `shadow-(--shadow)` still works
+ * and still means the same thing; it is now the long way round for the small steps.
+ *
+ * The kit's corner sizes are derived from `--radius` under the `--radius-*` names, which
+ * collide with nothing - `xs` through `4xl`, multiples of the one chosen radius, so every
+ * `rounded-*` class in the kit is this look's corner too. A rule here that wants a smaller
+ * or a rounder corner than `var(--radius)` reads one of those steps by name -
+ * `var(--radius-xs)`, `var(--radius-4xl)` - rather than writing a size of its own, which is
+ * what keeps the sentence above true.
+ */
+
+@import "./tokens.css";
+@import "./fonts.css";
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./kit.css";
+@import "./print.css";
+
+/*
+ * The dark half is used only when DESIGN.md records an explicit request.
+ * Its switch is pressed by the visitor, never selected by the operating system.
+ */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * The join. Every right-hand side is a name `tokens.css` or `fonts.css` defines, so this
+ * block invents nothing - it only says which utility name reaches which of this app's own.
+ *
+ * The corner sizes are multiples of the one chosen radius rather than a subtraction, so a
+ * look that asked for square corners stays square at every size instead of going negative.
+ */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-xs: calc(var(--radius) * 0.4);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --shadow-2xs: var(--shadow);
+  --shadow-xs: var(--shadow);
+  --shadow-sm: var(--shadow);
+  --shadow-md: var(--shadow);
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-display);
+}
+
+/*
+ * The starting styles, and why they are inside a layer.
+ *
+ * Everything below is what this app looks like before anybody writes a line of their own:
+ * the page, the headings, the form, the five bands. It sits in `@layer base` so that a
+ * utility class always wins over it - which is the whole reason the component kit works.
+ *
+ * A rule written OUTSIDE a layer beats every layer, so an unlayered `button { ... }` here
+ * would quietly override the kit's own Button on every screen and nothing would report it:
+ * the colours would still be this app's, and the shape, the size and the hover would not be
+ * the kit's. That is the trap this block exists to close.
+ *
+ * So: starting styles go in here. Anything a screen wants differently is a utility class or
+ * a rule of its own, and it wins.
+ *
+ * The first rule is the one default the kit is written against. A border utility with no
+ * colour of its own draws in the current text colour, which is never what a card's divider
+ * means; this is what makes it draw in `--border` instead.
+ */
+@layer base {
+  * {
+    box-sizing: border-box;
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-body);
+    font-size: var(--reading);
+    line-height: 1.55;
+  }
+
+  /*
+   * The starting page's own shape, and why it is a class rather than `body` and
+   * `main`.
+   *
+   * The narrow centred column below is what the notes demo this template ships
+   * wants. It is NOT what a screen wants, and `body` and `main` are every screen:
+   * a layer rule is beaten only by a utility somebody wrote, and `flex-1` writes
+   * `flex`, not `max-width`, while nothing writes a margin or a padding for you.
+   *
+   * Measured 2026-09-02 on a real project set up from this template, with a real
+   * look emitted into it, at 1280x800. The look step draws a person one full-width
+   * page of their own app - top bar flush to the edge, content filling what is
+   * left. Drawing that same page's markup here, `main` came out 372.8 x 505.6
+   * with `max-width: 640px` and `margin: 0 433.6px` instead of 1280 x 747; and an
+   * ordinary sidebar layout - an `<aside>` beside `<main class="flex flex-1 ...">`
+   * - put `main` at 640px with two 188px gutters of empty page around it, the
+   * whole app floating 48px below the top of the window on `body`'s padding.
+   *
+   * So the shape moved onto the page that wants it. `max-width` is the column
+   * plus its own gutters because everything here is `border-box`, which is what
+   * makes the demo land pixel for pixel where it did before.
+   *
+   * This is the same trap the `button`, `input` and `label` rules below were
+   * narrowed for. It reaches `body`, `main`, `form`, `h1` and `h2` too, and those
+   * five are what a screen is made of, so their shape lives on `.starting-page`
+   * and their colour, face and size stay here where every screen wants them.
+   */
+  .starting-page {
+    margin: 0 auto;
+    max-width: calc(40rem + 2.5rem);
+    padding: 3rem 1.25rem;
+  }
+
+  /*
+   * A heading's FACE is a starting style; its SPACING is the page's business.
+   *
+   * The face, the weight and the size stay here, so a bare `<h1>` on any screen
+   * is set in the look's display family rather than in the browser's own bold.
+   * The margins moved to the starting page for the reason `.starting-page` and
+   * the form rule above give: measured 2026-09-02, the look board draws its page
+   * head as `flex flex-col gap-1` around an `h1` and a line under it, and the
+   * same markup in the app came out 5.6px taller because a bare `h1` rule was
+   * still adding a bottom margin inside a flex column that had already said what
+   * the gap was. `h2`'s was 36px above every one of them.
+   */
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    /* The weight that face was actually shipped at - never the browser's own bold,
+       which it would have to fake for a display face that ships one weight. */
+    font-weight: var(--display-weight);
+    font-size: 1.75rem;
+    letter-spacing: -0.01em;
+  }
+
+  h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    font-size: 1.1rem;
+  }
+
+  .starting-page h1 {
+    margin-bottom: 0.35rem;
+  }
+
+  .starting-page h2 {
+    margin: 2.25rem 0 0.75rem;
+  }
+
+  .tagline {
+    margin: 0;
+    color: var(--muted-foreground);
+  }
+
+  .notes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .notes li {
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    box-shadow: var(--shadow);
+    color: var(--card-foreground);
+  }
+
+  .notes li + li {
+    margin-top: 0.5rem;
+  }
+
+  .empty {
+    color: var(--muted-foreground);
+  }
+
+  /*
+   * The starting page's form, for the same reason `.starting-page` exists above.
+   * A bottom-aligned wrapping row is what the notes demo wants; it is not what
+   * every form a screen writes wants, and `<form>` is every form. Measured: a
+   * form written `flex flex-col gap-4` still came out `flex-wrap: wrap` and
+   * `align-items: flex-end`, because those two are not what `flex-col` sets.
+   */
+  .starting-page form {
+    margin-top: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: flex-end;
+  }
+
+  /*
+   * `:not([data-slot])` on these three for the reason the `button` rule below
+   * spells out: a kit piece writes utilities only for what it means to set, so a
+   * base rule reaches straight through for everything else. Measured 2026-09-02
+   * on a page holding one of every kit piece, before the scoping: the kit's own
+   * Input carried this rule's `margin-top` (4px) and its focus rule's outline
+   * width and offset (2px each, drawn by nobody only because the piece says
+   * `outline-none`); the kit's Label was `flex: 1 1 256px` and painted in
+   * `--muted-foreground` where it means to inherit the page's ink.
+   */
+  /* Only the notes demo needs a growing label in its wrapping form row.
+   * A plain label in a screen's column form must keep its content height. */
+  .starting-page > form > label:not([data-slot]) {
+    display: block;
+    flex: 1 1 16rem;
+    font-size: 0.85rem;
+    color: var(--muted-foreground);
+  }
+
+  input:not([data-slot]) {
+    margin-top: 0.25rem;
+    width: 100%;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--input);
+    border-radius: var(--radius);
+    background: var(--card);
+    color: var(--foreground);
+    font: inherit;
+  }
+
+  input:not([data-slot]):focus-visible,
+  button:not([data-slot]):not([class*="rounded-"]):not([class*="bg-"]):not([class*="text-"]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .secondary {
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+
+  .panel {
+    background: var(--popover);
+    color: var(--popover-foreground);
+  }
+
+  .side {
+    background: var(--sidebar);
+    color: var(--sidebar-foreground);
+    border-right: 1px solid var(--sidebar-border);
+  }
+
+  .side .current {
+    background: var(--sidebar-primary);
+    color: var(--sidebar-primary-foreground);
+  }
+
+  .side a:hover {
+    background: var(--sidebar-accent);
+    color: var(--sidebar-accent-foreground);
+  }
+
+  .side a:focus-visible {
+    outline: 2px solid var(--sidebar-ring);
+  }
+
+  .quiet {
+    background: var(--muted);
+  }
+
+  /*
+   * The five bands are MARKS, never words.
+   *
+   * They are held to the floor a shape has to clear against a surface, which is
+   * lower than the floor words have to clear - so painting a caption in one is
+   * asking a colour to do a job it was never checked for. Measured: a band that
+   * cleared its surface as a mark came back at 2.57 against a panel, well under
+   * what words need. Fill with them; label beside them in `--foreground`.
+   */
+  .figure .one { background: var(--chart-1); }
+  .figure .two { background: var(--chart-2); }
+  .figure .three { background: var(--chart-3); }
+  .figure .four { background: var(--chart-4); }
+  .figure .five { background: var(--chart-5); }
+
+  .figure li {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    color: var(--foreground);
+  }
+
+  .figure span {
+    width: 0.9rem;
+    height: 0.9rem;
+    border-radius: var(--radius-xs);
+  }
+
+  /*
+   * A plain `<button>` that nobody styled. The kit's own Button is the one to reach for -
+   * this is what the browser's grey rectangle becomes until then.
+   *
+   * `:not([data-slot])` is what holds it to that, and it was measured rather than
+   * guessed. The sentence that used to stand here - "a utility class or the kit's
+   * Button beats it from outside this layer" - is true only of a utility somebody
+   * WROTE, and the kit's quieter buttons deliberately write none: `variant="ghost"`
+   * names no background and no colour at all, because it means "take the surface you
+   * are on". So this rule reached straight through and painted every ghost button as a
+   * filled primary one, and an `outline` button - which names a background but no
+   * colour - came out with white words on a white face. The same went for every
+   * `Toggle`. Measured 2026-09-02 on the first page to use them: computed background
+   * `var(--primary)`, computed colour `var(--primary-foreground)`, on buttons whose
+   * class list carried the ghost variant correctly.
+   *
+   * Every piece of the kit marks itself with `data-slot`, so naming that is most of
+   * the fix, and a hand-written button keeps exactly the look it had.
+   *
+   * `data-slot` is not all of it, though, because two buttons in the kit are drawn by
+   * somebody else's code and carry no mark of ours. Measured 2026-09-02 with the first
+   * scoping alone in place: the month arrows on every calendar and date field - drawn
+   * by react-day-picker, styled by our own `buttonVariants({ variant: "ghost" })` -
+   * came out 28x28 filled `var(--primary)` with white marks in them, and the date
+   * field's clear cross came out 32x17.6 filled the same, inside a 16px slot. So the
+   * rule also stands aside for a button that carries any styling of its own: a class
+   * naming a corner, a background or an ink. A button nobody styled has none of those
+   * and keeps every line below; the three narrowings cost it nothing.
+   */
+  button:not([data-slot]):not([class*="rounded-"]):not([class*="bg-"]):not([class*="text-"]) {
+    padding: 0.55rem 1rem;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  button:not([data-slot]):not([class*="rounded-"]):not([class*="bg-"]):not([class*="text-"])[disabled] {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .problem {
+    flex: 1 0 100%;
+    margin: 0;
+    color: var(--destructive);
+    font-size: 0.9rem;
+  }
+
+  .problem strong {
+    padding: 0.1rem 0.4rem;
+    border-radius: var(--radius);
+    background: var(--destructive);
+    color: var(--destructive-foreground);
+  }
+
+  /*
+   * Calmer motion for people who turn it off.
+   *
+   * Every computer and phone lets a person ask for less movement on screen, and
+   * some people need it: a window that zooms in or a panel that slides across can
+   * make them feel unwell. The kit's windows, menus and pop-ups get their entrance
+   * from `tw-animate-css` (`animate-in`, `zoom-in-95`, `slide-in-from-top-2` and the
+   * rest), which moves them without asking; the side panel and the navigation
+   * menu's panels slide on a transition of their own. Only the shimmer in `kit.css`
+   * answers this question by itself.
+   *
+   * So for those people every entrance and exit keeps its fade and loses its
+   * movement: nothing slides, zooms or turns, and a window still visibly comes and
+   * goes at the moment it always did. The animation keeps running rather than being
+   * switched off, on purpose: a kit window waits for its closing animation to end
+   * before it leaves, and a fade that still ends is what keeps opening and closing
+   * exactly as reliable as before. A fade is not movement; it stays.
+   *
+   * `!important` is how a starting style reaches past a utility, and this is the
+   * only place this file uses it. Inside a layer it counts the other way round: an
+   * important rule in `base` beats even an important utility. That is the point - a
+   * person who asked for stillness asked for it on every screen.
+   *
+   * Two pieces still move: the drawer and the toast. Both are pulled by a finger
+   * and work out their own position as they go, so holding them still is a change
+   * to make in the screen that uses them, not a line here. Spinners and skeletons
+   * are each screen's own choice too: `motion-reduce:animate-none` stops one, as
+   * `loading.jsx` does, and words beside it keep saying what is happening. Never
+   * hide a thing here to stop it moving; stop the movement.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      --tw-enter-translate-x: 0 !important;
+      --tw-enter-translate-y: 0 !important;
+      --tw-enter-scale: 1 !important;
+      --tw-enter-rotate: 0 !important;
+      --tw-exit-translate-x: 0 !important;
+      --tw-exit-translate-y: 0 !important;
+      --tw-exit-scale: 1 !important;
+      --tw-exit-rotate: 0 !important;
+    }
+
+    /*
+     * The side panel and the navigation menu's panels rest where they open and
+     * only start a little to one side. Holding them at rest while they come and go
+     * leaves the fade they already carry.
+     */
+    [data-slot="sheet-content"]:is([data-starting-style], [data-ending-style]),
+    [data-slot="navigation-menu-content"]:is([data-starting-style], [data-ending-style]) {
+      translate: none !important;
+    }
+
+    /*
+     * The navigation menu's pop-up and the autocomplete list zoom on a transition
+     * of their own while they come and go. No kit piece rests at a size other than
+     * its own, so holding every coming and going at its size moves nothing at rest.
+     */
+    :is([data-starting-style], [data-ending-style]) {
+      scale: none !important;
+    }
+  }
+}
+
+/*
+ * The reward points page (`app/page.tsx`, `app/points-area.tsx`).
+ *
+ * Clear first, then modern: a calm wash of the look's own colours behind the
+ * page, and glass panels above it that keep their words legible. Outside every
+ * layer on purpose, so these rules beat the kit's utilities for what they set;
+ * each one sets only surfaces, shapes, spacing and the hero, never a focus,
+ * disabled or invalid look, so the kit keeps those. Buttons get their pill
+ * shape from classes on the piece itself (`points-area.tsx`), for the same
+ * reason. Every colour, corner and shadow below reads a name.
+ *
+ * The wash. Low-strength pools of `--primary` and `--accent`, and of two of the
+ * look's marks, `--chart-2` and `--chart-1`, mixed into `--background`: in this
+ * look the primary is black or white and the accent a grey, so without the
+ * marks the wash and the glass above it would read as plain grey. A mark is a
+ * shape here, never words: no text is ever coloured with one. Measured on the
+ * kit's own look at the strongest point of the blue pool, `--muted-foreground`
+ * on the wash is 5.0:1 in light and 6.5:1 in dark. It is fixed behind the
+ * page, so the panels move over it.
+ */
+.points-page {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+}
+
+.points-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 55% 45% at 8% 0%, color-mix(in oklab, var(--primary) 8%, transparent), transparent),
+    radial-gradient(ellipse 52% 56% at 96% 6%, color-mix(in oklab, var(--chart-2) 30%, transparent), transparent),
+    radial-gradient(ellipse 46% 40% at 30% 62%, color-mix(in oklab, var(--chart-2) 12%, transparent), transparent),
+    radial-gradient(ellipse 54% 46% at 74% 100%, color-mix(in oklab, var(--chart-1) 22%, transparent), transparent),
+    radial-gradient(ellipse 60% 55% at 0% 88%, color-mix(in oklab, var(--accent) 70%, transparent), transparent),
+    var(--background);
+}
+
+/* The page's own shape, in place of the starting page's narrow column. */
+.points-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 2.75rem;
+  margin: 0 auto;
+  max-width: 76rem;
+  padding: 4.5rem 2rem 5rem;
+}
+
+.points-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.875rem;
+  max-width: 46rem;
+}
+
+.points-title {
+  font-size: clamp(2.5rem, 1.6rem + 3.2vw, 4rem);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.points-tagline {
+  margin: 0;
+  max-width: 40rem;
+  color: var(--muted-foreground);
+  font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.points-header-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+/*
+ * One column on a phone, the wallet first. From 64rem, two: the wallet on the
+ * left down the whole height, and on the right the club's points and this
+ * visit's list (when there is one), each as tall as its words. The last
+ * row takes what the wallet needs beyond the right side, so no gap opens
+ * between the right-hand panels.
+ */
+.points-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1.5rem;
+}
+
+@media (min-width: 64rem) {
+  .points-layout {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-rows: auto auto auto 1fr;
+    gap: 1.75rem;
+  }
+
+  .points-layout > .points-wallet {
+    grid-column: 1;
+    grid-row: 1 / -1;
+  }
+
+  .points-layout > :not(.points-wallet) {
+    grid-column: 2;
+  }
+}
+
+/*
+ * Glass: every panel on the page, and only those. Translucent enough to show
+ * the wash through the blur, opaque enough (72% of `--card`) that
+ * `--card-foreground` and `--muted-foreground` stay readable over any part of
+ * it. Its edge is a border a little lighter than the panel, its depth the
+ * look's own shadow, and a soft sheen falls from the top. Nothing inside a
+ * panel is glass again: an inner part is a plain surface (`--muted`).
+ *
+ * Corners are concentric: the panel's is four of the look's radius, and an
+ * inner part's is that less the panel's padding (`--card-spacing`, the card
+ * piece's own name for it), never under the look's small step.
+ */
+.glass-panel {
+  --card-spacing: calc(var(--spacing) * 6);
+  --glass-radius: calc(var(--radius) * 4);
+  --glass-inner-radius: max(var(--radius-sm), calc(var(--glass-radius) - var(--card-spacing)));
+  --glass-fill: color-mix(in oklab, var(--card) 72%, transparent);
+  --glass-edge: color-mix(in oklab, var(--card) 85%, transparent);
+  --glass-sheen: color-mix(in oklab, var(--card) 55%, transparent);
+  position: relative;
+  isolation: isolate;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--glass-radius);
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: var(--shadow);
+  font-size: 0.9375rem;
+}
+
+.glass-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(to bottom, var(--glass-sheen), transparent 45%);
+  pointer-events: none;
+}
+
+/* Dark: the card is near black, so the light edge and the sheen come from the foreground instead. */
+.dark .glass-panel {
+  --glass-fill: color-mix(in oklab, var(--card) 66%, transparent);
+  --glass-edge: color-mix(in oklab, var(--foreground) 14%, transparent);
+  --glass-sheen: color-mix(in oklab, var(--foreground) 6%, transparent);
+}
+
+.glass-panel [data-slot="card-title"] {
+  font-size: 1.25rem;
+  font-weight: var(--display-weight);
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.glass-panel [data-slot="card-description"] {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.glass-panel [data-slot="input"] {
+  height: 2.75rem;
+  padding-inline: 0.875rem;
+  border-radius: var(--glass-inner-radius);
+}
+
+.points-wallet [data-slot="card-title"] {
+  font-size: 1.5rem;
+}
+
+.points-wallet [data-slot="card-content"] {
+  gap: var(--card-spacing);
+}
+
+/* The wallet's parts: the hero, the wallet itself, the changes. A hairline between two; an empty one is not drawn. */
+.points-group:empty {
+  display: none;
+}
+
+.points-group + .points-group {
+  padding-top: var(--card-spacing);
+  border-top: 1px solid var(--border);
+}
+
+/*
+ * The hero: the member's points, big and clear. Sized by the panel it sits in
+ * (a container), so it fills the wallet's column at every width; a very long
+ * number wraps rather than running out of the panel.
+ */
+.points-hero {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+/*
+ * The figure sits on a plain inner surface, tinted by two of the look's marks: the one place
+ * on the page with its own colour. The words on it stay `--card-foreground` and
+ * `--muted-foreground`, over a surface that is still most of `--card`, so they keep their
+ * pair's contrast. Opaque, never a second glass.
+ */
+.points-hero-figure {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-self: stretch;
+  max-width: 100%;
+  padding: 1.25rem 1.5rem 1.5rem;
+  border: 1px solid color-mix(in oklab, var(--chart-2) 22%, var(--border));
+  border-radius: var(--glass-inner-radius);
+  background:
+    radial-gradient(ellipse 70% 120% at 100% 0%, color-mix(in oklab, var(--chart-2) 18%, transparent), transparent),
+    radial-gradient(ellipse 60% 110% at 0% 100%, color-mix(in oklab, var(--chart-1) 12%, transparent), transparent),
+    var(--card);
+}
+
+.points-hero-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+/* A small mark of the accent beside the label: a shape, never words. */
+.points-hero-label::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: var(--chart-2);
+}
+
+.points-hero-number {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  color: var(--card-foreground);
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, 16cqi, 5rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--display-weight);
+  letter-spacing: -0.04em;
+  line-height: 1;
+  overflow-wrap: anywhere;
+  transform-origin: left center;
+}
+
+/*
+ * The glow behind the number while it rises, seen only during the rise: a pool of the
+ * `--chart-2` mark, the same mark as the surface it sits on, so the surface brightens.
+ * A shape, never words; `--primary` is black in this look, and behind black digits it
+ * would read as a smudge, not a glow.
+ */
+.points-hero-number::after {
+  content: "";
+  position: absolute;
+  inset: -35% -20%;
+  z-index: -1;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--chart-2) 26%, transparent), transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.points-hero-number.is-rising {
+  animation: points-rise 560ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.points-hero-number.is-rising::after {
+  animation: points-glow 560ms ease-out;
+}
+
+@keyframes points-rise {
+  0% {
+    transform: scale(1);
+  }
+  38% {
+    transform: scale(1.07);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes points-glow {
+  0% {
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* The connected wallet's whole address, on a plain inner surface. */
+.points-address {
+  align-self: stretch;
+  margin: 0;
+  padding: 0.625rem 0.875rem;
+  border-radius: var(--glass-inner-radius);
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  word-break: break-all;
+}
+
+/* Give or Send, for the owner with points of their own: the kit's tabs as one pill-shaped segmented control. */
+.points-segmented {
+  width: 100%;
+  height: 2.75rem;
+  padding: 0.25rem;
+  border-radius: 9999px;
+}
+
+.points-segmented [data-slot="tabs-trigger"] {
+  border-radius: 9999px;
+  font-size: 0.9375rem;
+}
+
+/* In dark the kit's chosen tab is a faint tint; the accent surface and its pair make it plain. */
+.dark .points-segmented [data-slot="tabs-trigger"][data-active] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.points-segment {
+  animation: points-fade 200ms ease-out;
+}
+
+@keyframes points-fade {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.points-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin: 0;
+}
+
+.points-form-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: var(--display-weight);
+}
+
+/* The club's points: name, total and owner, two columns of plain words. */
+.points-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.625rem 1.5rem;
+  margin: 0;
+}
+
+/*
+ * The notes, a panel of their own (`notes-section.tsx`, placed on no page
+ * today). The starting page's form rules went with its class, so the note
+ * form's row is drawn here: the field grows, the button sits at its foot, a
+ * problem takes a line of its own.
+ */
+.points-notes .notes li {
+  border-radius: var(--glass-inner-radius);
+  box-shadow: none;
+}
+
+.points-older {
+  display: inline-block;
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.points-notes form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.points-notes form > label:not([data-slot]) {
+  display: block;
+  flex: 1 1 16rem;
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+}
+
+.points-notes form > label [data-slot="input"] {
+  margin-top: 0.375rem;
+  color: var(--card-foreground);
+}
+
+.points-notes form [data-slot="button"] {
+  height: 2.75rem;
+  padding-inline: 1.25rem;
+  border-radius: 9999px;
+}
+
+/* A phone: the 16px side gutter, and a little less padding in each panel (its inner corners follow). */
+@media (max-width: 40rem) {
+  .points-shell {
+    gap: 2rem;
+    padding: 2.25rem 1rem 3rem;
+  }
+
+  .glass-panel {
+    --card-spacing: calc(var(--spacing) * 5);
+  }
+}
+
+/* Less transparency asked for: every glass is the solid card, with no blur and no sheen. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass-panel {
+    border-color: var(--border);
+    background: var(--card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .glass-panel::before {
+    content: none;
+  }
+}
+
+/* Less motion asked for: the rise, its glow and the segment's fade stop; the number simply changes. */
+@media (prefers-reduced-motion: reduce) {
+  .points-hero-number.is-rising,
+  .points-hero-number.is-rising::after,
+  .points-segment {
+    animation: none;
+  }
+}
